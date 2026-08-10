@@ -77,7 +77,7 @@ export default function AppShell({ profile, onLogout }) {
           <div className="flex items-center gap-12">
             {!isAdmin ? (
               <span className="badge badge-muted">
-                🏬 {branches.find((b) => b.id === selected)?.name || 'لا يوجد فرع مخصص لهذا الحساب'}
+                🏬 {branches.find((b) => b.id === selected)?.name || 'الفرع المخصص للحساب'}
               </span>
             ) : (
               <select

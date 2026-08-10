@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useEffect, useState, useCallback, useContext } from 'react';
 import { listBranches } from '../queries/branches.js';
 
 export const ALL_BRANCHES = '__all__';
@@ -11,41 +11,51 @@ const BranchCtx = createContext({
 });
 
 export function BranchProvider({ profile, children }) {
-  const [allBranches, setAllBranches] = useState([]);
+  const [branches, setBranches] = useState([]);
 
-  // Only a real admin can switch between branches.
-  // Manager/Cashier are ALWAYS pinned to the branch saved on their profile.
-  const isAdmin = profile?.role === 'admin';
-  const locked = !isAdmin;
-  const assignedBranchId = !isAdmin ? (profile?.branch_id || null) : null;
+  // Only a global admin can switch between branches.
+  // Any manager/cashier is permanently scoped to profile.branch_id.
+  const isGlobalAdmin = profile?.role === 'admin';
+  const locked = !isGlobalAdmin;
+  const assignedBranchId = locked ? (profile?.branch_id || null) : null;
 
   const load = useCallback(async () => {
-    const data = await listBranches({ onlyActive: true });
-
-    // Non-admin users must never receive/use another branch in the UI.
-    if (!isAdmin && assignedBranchId) {
-      setAllBranches(data.filter((b) => b.id === assignedBranchId));
-    } else {
-      setAllBranches(data);
+    if (!profile) {
+      setBranches([]);
+      return;
     }
-  }, [isAdmin, assignedBranchId]);
+
+    // IMPORTANT: never request the complete branch list for a non-admin.
+    // Query the assigned branch by ID directly.
+    if (locked) {
+      if (!assignedBranchId) {
+        setBranches([]);
+        return;
+      }
+      const data = await listBranches({ onlyActive: true, branchId: assignedBranchId });
+      setBranches(data);
+      return;
+    }
+
+    const data = await listBranches({ onlyActive: true });
+    setBranches(data);
+  }, [profile, locked, assignedBranchId]);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  // For Manager/Cashier, derive the selected branch DIRECTLY from the profile.
-  // This prevents stale localStorage/state from ever switching their branch.
-  const selected = isAdmin
+  const selected = isGlobalAdmin
     ? (localStorage.getItem('pos-admin-dashboard-branch') || ALL_BRANCHES)
-    : (assignedBranchId || ALL_BRANCHES);
+    : assignedBranchId;
 
-  const branchId = isAdmin
+  const branchId = isGlobalAdmin
     ? (selected === ALL_BRANCHES ? null : selected)
     : assignedBranchId;
 
   function setSelected(id) {
-    if (!isAdmin) return;
+    // Non-admin users can never change their branch.
+    if (locked) return;
     localStorage.setItem('pos-admin-dashboard-branch', id);
   }
 
@@ -53,8 +63,8 @@ export function BranchProvider({ profile, children }) {
     <BranchCtx.Provider
       value={{
         branchId,
+        branches,
         selected,
-        branches: allBranches,
         setSelected,
         reloadBranches: load,
         locked
