@@ -112,22 +112,18 @@ export default function Users({ currentProfile }) {
                   </select>
                 </td>
                 <td>
-                  {p.role === 'admin' ? (
-                    <span className="text-muted">كل الفروع</span>
-                  ) : (
-                    <select
-                      className="input"
-                      style={{ padding: '6px 10px', width: 140 }}
-                      value={p.branch_id || ''}
-                      disabled={p.id === currentProfile?.id}
-                      onChange={(e) => handleBranchChange(p.id, e.target.value)}
-                    >
-                      <option value="">غير مخصص</option>
-                      {branches.map((b) => (
-                        <option key={b.id} value={b.id}>{b.name}</option>
-                      ))}
-                    </select>
-                  )}
+                  <select
+                    className="input"
+                    style={{ padding: '6px 10px', width: 140 }}
+                    value={p.branch_id || ''}
+                    disabled={p.id === currentProfile?.id}
+                    onChange={(e) => handleBranchChange(p.id, e.target.value)}
+                  >
+                    <option value="">كل الفروع</option>
+                    {branches.map((b) => (
+                      <option key={b.id} value={b.id}>{b.name}</option>
+                    ))}
+                  </select>
                 </td>
                 <td>
                   <span className={`badge ${p.is_active ? 'badge-success' : 'badge-danger'}`}>

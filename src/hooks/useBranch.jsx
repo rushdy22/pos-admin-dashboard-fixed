@@ -2,39 +2,64 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import { listBranches } from '../queries/branches.js';
 
 export const ALL_BRANCHES = '__all__';
-const BranchCtx = createContext({ branchId: null, branches: [], selected: ALL_BRANCHES, setSelected: () => {}, locked: false });
+const BranchCtx = createContext({
+  branchId: null,
+  branches: [],
+  selected: ALL_BRANCHES,
+  setSelected: () => {},
+  locked: false
+});
 
 export function BranchProvider({ profile, children }) {
-  const [branches, setBranches] = useState([]);
-  // non-admin accounts are pinned to their own branch and can't switch
-  const locked = profile?.role !== 'admin';
-  const [selected, setSelectedState] = useState(() => {
-    if (locked) return profile?.branch_id || ALL_BRANCHES;
-    return localStorage.getItem('pos-admin-dashboard-branch') || ALL_BRANCHES;
-  });
+  const [allBranches, setAllBranches] = useState([]);
+
+  // Only a real admin can switch between branches.
+  // Manager/Cashier are ALWAYS pinned to the branch saved on their profile.
+  const isAdmin = profile?.role === 'admin';
+  const locked = !isAdmin;
+  const assignedBranchId = !isAdmin ? (profile?.branch_id || null) : null;
 
   const load = useCallback(async () => {
     const data = await listBranches({ onlyActive: true });
-    setBranches(data);
-  }, []);
 
-  useEffect(() => { load(); }, [load]);
+    // Non-admin users must never receive/use another branch in the UI.
+    if (!isAdmin && assignedBranchId) {
+      setAllBranches(data.filter((b) => b.id === assignedBranchId));
+    } else {
+      setAllBranches(data);
+    }
+  }, [isAdmin, assignedBranchId]);
 
-  // keep selection pinned even if profile loads/changes after mount
   useEffect(() => {
-    if (locked) setSelectedState(profile?.branch_id || ALL_BRANCHES);
-  }, [locked, profile?.branch_id]);
+    load();
+  }, [load]);
+
+  // For Manager/Cashier, derive the selected branch DIRECTLY from the profile.
+  // This prevents stale localStorage/state from ever switching their branch.
+  const selected = isAdmin
+    ? (localStorage.getItem('pos-admin-dashboard-branch') || ALL_BRANCHES)
+    : (assignedBranchId || ALL_BRANCHES);
+
+  const branchId = isAdmin
+    ? (selected === ALL_BRANCHES ? null : selected)
+    : assignedBranchId;
 
   function setSelected(id) {
-    if (locked) return; // non-admin accounts can't change branch
-    setSelectedState(id);
+    if (!isAdmin) return;
     localStorage.setItem('pos-admin-dashboard-branch', id);
   }
 
-  const branchId = selected === ALL_BRANCHES ? null : selected;
-
   return (
-    <BranchCtx.Provider value={{ branchId, selected, branches, setSelected, reloadBranches: load, locked }}>
+    <BranchCtx.Provider
+      value={{
+        branchId,
+        selected,
+        branches: allBranches,
+        setSelected,
+        reloadBranches: load,
+        locked
+      }}
+    >
       {children}
     </BranchCtx.Provider>
   );

@@ -23,6 +23,7 @@ export default function AppShell({ profile, onLogout }) {
   );
   const location = useLocation();
   const { branches, selected, setSelected, locked } = useBranch();
+  const isAdmin = profile?.role === 'admin';
 
   function dismissTrialAlert() {
     sessionStorage.setItem('trial-alert-dismissed', '1');
@@ -74,7 +75,7 @@ export default function AppShell({ profile, onLogout }) {
         <header className="topbar">
           <h1>لوحة التحكم</h1>
           <div className="flex items-center gap-12">
-            {locked ? (
+            {!isAdmin ? (
               <span className="badge badge-muted">
                 🏬 {branches.find((b) => b.id === selected)?.name || 'لا يوجد فرع مخصص لهذا الحساب'}
               </span>
