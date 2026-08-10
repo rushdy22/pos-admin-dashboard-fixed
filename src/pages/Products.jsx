@@ -116,7 +116,18 @@ export default function Products() {
               const out = Number(p.stock_quantity) <= 0;
               return (
                 <tr key={p.id}>
-                  <td><strong>{p.name}</strong></td>
+                  <td>
+                    <div className="flex items-center gap-8">
+                      <div style={{ width: 42, height: 42, borderRadius: 10, overflow: 'hidden', background: 'var(--color-surface-2)', border: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        {p.image_url ? (
+                          <img src={p.image_url} alt={p.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+                        ) : (
+                          <span style={{ fontSize: 18 }}>{p.categories?.icon || '📦'}</span>
+                        )}
+                      </div>
+                      <strong>{p.name}</strong>
+                    </div>
+                  </td>
                   {!branchId && <td>{p.branches?.name || '—'}</td>}
                   <td>{p.categories ? `${p.categories.icon || ''} ${p.categories.name}` : <span className="text-muted">بدون قسم</span>}</td>
                   <td className="mono-num">{Number(p.price).toFixed(2)}</td>

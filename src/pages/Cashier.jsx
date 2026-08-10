@@ -126,7 +126,13 @@ export default function Cashier({ profile }) {
           {filtered.length === 0 && <div className="empty-state" style={{ gridColumn: '1/-1' }}><div className="empty-icon">🔍</div>لا توجد بيانات</div>}
           {filtered.map((p) => (
             <button key={p.id} className="product-tile" disabled={Number(p.stock_quantity) <= 0} onClick={() => addToCart(p)}>
-              <div className="p-icon">{p.categories?.icon || '📦'}</div>
+              <div className="p-icon">
+                {p.image_url ? (
+                  <img src={p.image_url} alt={p.name} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 8 }} onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+                ) : (
+                  p.categories?.icon || '📦'
+                )}
+              </div>
               <div className="p-name">{p.name}</div>
               <div className="p-price">{Number(p.price).toFixed(2)}</div>
               <div className="p-stock">الكمية: {Number(p.stock_quantity)} {p.unit}</div>
